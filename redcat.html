@@ -1,0 +1,732 @@
+Here is the full, complete HTML code for your **`index.html`** file, including all UI screens, accessibility features, sound effects, and Firebase database connections:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redcat Brew Master POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen flex flex-col selection:bg-red-200">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-black text-white py-4 px-6 shadow-md flex justify-between items-center border-b-4 border-red-700">
+        <div>
+            <h1 class="text-2xl font-black tracking-wider">REDCAT BREW <span class="text-red-500">POS</span></h1>
+            <p class="text-xs text-gray-400 font-medium tracking-wide">High School Student Enterprise Operations</p>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div id="connectionStatus" class="bg-green-900 border border-green-600 text-green-400 text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider flex items-center">
+                <span class="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span> Cloud Live
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Navigation Bar Tabs -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm flex items-center justify-start overflow-x-auto no-scrollbar px-4">
+        <button onclick="window.switchTab('registerTab')" id="btn-registerTab" class="py-4 px-6 border-b-2 border-red-600 text-red-600 font-black text-sm uppercase tracking-wider flex items-center space-x-2 transition tab-btn">
+            <i class="fa-solid fa-cash-register"></i> <span>Front Register</span>
+        </button>
+        <button onclick="window.switchTab('mobileOrdersTab')" id="btn-mobileOrdersTab" class="py-4 px-6 border-b-2 border-transparent text-gray-500 hover:text-black font-bold text-sm uppercase tracking-wider flex items-center space-x-2 transition tab-btn relative">
+            <i class="fa-solid fa-mobile-screen-button"></i> <span>Mobile Orders</span>
+            <span id="mobileOrderBadge" class="hidden absolute top-2 right-2 bg-red-600 text-white text-xxs font-black w-5 h-5 rounded-full flex items-center justify-center animate-bounce">0</span>
+        </button>
+        <button onclick="window.switchTab('staffTab')" id="btn-staffTab" class="py-4 px-6 border-b-2 border-transparent text-gray-500 hover:text-black font-bold text-sm uppercase tracking-wider flex items-center space-x-2 transition tab-btn">
+            <i class="fa-solid fa-address-book"></i> <span>Staff Loyalty Index</span>
+        </button>
+        <button onclick="window.switchTab('inventoryTab')" id="btn-inventoryTab" class="py-4 px-6 border-b-2 border-transparent text-gray-500 hover:text-black font-bold text-sm uppercase tracking-wider flex items-center space-x-2 transition tab-btn">
+            <i class="fa-solid fa-boxes-stacked"></i> <span>Stock Room</span>
+        </button>
+        <button onclick="window.switchTab('ledgerTab')" id="btn-ledgerTab" class="py-4 px-6 border-b-2 border-transparent text-gray-500 hover:text-black font-bold text-sm uppercase tracking-wider flex items-center space-x-2 transition tab-btn">
+            <i class="fa-solid fa-book"></i> <span>Sales Ledger</span>
+        </button>
+    </nav>
+
+    <!-- App Dynamic Screens -->
+    <main class="flex-1 p-6 max-w-[1600px] w-full mx-auto">
+
+        <!-- REGISTER TAB -->
+        <div id="registerTab" class="tab-content grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-4">
+                <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="font-black text-gray-800 uppercase text-sm tracking-wider">Beverage Selection Grid</h2>
+                    <span class="text-xs text-gray-400 font-semibold">Click an item to add to register checkout</span>
+                </div>
+                <div id="registerMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+            </div>
+
+            <!-- Checkout Side Ticket Panel -->
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200 flex flex-col overflow-hidden max-h-[750px]">
+                <div class="bg-gray-900 p-4 text-white flex justify-between items-center">
+                    <span class="font-black text-xs uppercase tracking-widest text-gray-400">Current Order Terminal</span>
+                    <button onclick="window.clearActiveCart()" class="text-xs text-red-400 font-bold hover:text-red-300 transition">Clear All</button>
+                </div>
+
+                <div id="ticketItemsList" class="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-gray-100 no-scrollbar">
+                    <p class="text-gray-400 text-center py-12 text-sm">Register cart empty.<br>Select drinks from the product menu grid.</p>
+                </div>
+
+                <div class="bg-gray-50 border-t border-gray-200 p-4 space-y-3">
+                    
+                    <!-- Visual Money Helper Module -->
+                    <div id="dollarUpAssistant" class="hidden bg-blue-50 border-4 border-blue-400 rounded-xl p-3.5 shadow-sm text-blue-900 transition-all duration-200">
+                        <div class="flex items-center space-x-2 mb-1.5">
+                            <i class="fa-solid fa-graduation-cap text-lg text-blue-600"></i>
+                            <span class="text-xs font-black uppercase tracking-wider text-blue-700">Money Math Helper</span>
+                        </div>
+                        <p class="text-sm font-black leading-tight mb-2">
+                            Ask for <span id="dollarUpTargetCount" class="text-base font-black bg-blue-600 text-white px-2 py-0.5 rounded shadow">0</span> paper dollars!
+                        </p>
+                        <div id="visualBillStrip" class="flex flex-wrap gap-1 items-center"></div>
+                    </div>
+
+                    <div class="flex justify-between text-sm text-gray-600 font-medium">
+                        <span>Cart Subtotal</span>
+                        <span id="txtSubtotal">$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-xl font-black text-gray-900 border-t border-gray-200 pt-2">
+                        <span>Total Due</span>
+                        <span id="txtTotal">$0.00</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                        <button onclick="window.processRegisterSale('Cash/Card')" class="bg-black hover:bg-gray-800 text-white font-bold p-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider">
+                            💵 Cash / Card
+                        </button>
+                        <button onclick="window.processRegisterSale('Prepaid Wallet')" class="bg-red-700 hover:bg-red-600 text-white font-bold p-3 rounded-xl transition shadow-sm text-xs uppercase tracking-wider">
+                            🎒 Room Wallet
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MOBILE ORDERS TAB -->
+        <div id="mobileOrdersTab" class="tab-content hidden space-y-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex justify-between items-center max-w-4xl mx-auto">
+                <div>
+                    <h2 class="font-black text-gray-900 text-lg uppercase tracking-wider">Teacher Cloud Orders</h2>
+                    <p class="text-xs text-gray-500">Live incoming mobile orders requested from classrooms</p>
+                </div>
+                <span class="text-xs font-bold text-gray-400 uppercase bg-gray-100 px-3 py-1 rounded-full">Real-Time Transmissions</span>
+            </div>
+            <div id="mobileOrdersContainer" class="space-y-4 max-w-4xl mx-auto"></div>
+        </div>
+
+        <!-- STAFF LOYALTY INDEX TAB -->
+        <div id="staffTab" class="tab-content hidden space-y-6">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-sm max-w-4xl mx-auto">
+                <h3 class="text-sm font-black text-amber-900 tracking-wider uppercase mb-3 flex items-center">
+                    <i class="fa-solid fa-shield-halved mr-2 text-amber-600"></i> Barista Manager Console
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input type="text" id="staffRoomInput" placeholder="Room Number (e.g., 204)" class="p-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600 text-gray-900">
+                    <input type="text" id="staffNameInput" placeholder="Teacher Full Name" class="p-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600 text-gray-900">
+                    <input type="number" id="staffLoadInput" placeholder="Load Cash Amount ($)" step="0.01" class="p-2.5 bg-white border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600 text-gray-900">
+                    <button onclick="window.saveStaffAccount()" class="bg-red-700 hover:bg-red-600 active:scale-95 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Update Wallet Balance</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 max-w-4xl mx-auto overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-black text-white text-xs font-bold uppercase tracking-wider">
+                            <th class="p-4">Room Number</th>
+                            <th class="p-4">Account Holder</th>
+                            <th class="p-4">Prepaid Balance</th>
+                            <th class="p-4">Punch Stamps</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody" class="text-sm divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- STOCK ROOM TAB -->
+        <div id="inventoryTab" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 max-w-4xl mx-auto overflow-hidden">
+                <div class="p-4 bg-gray-50 border-b border-gray-200 flex flex-wrap gap-2 items-center justify-between">
+                    <span class="text-xs font-black text-gray-600 uppercase tracking-wider">Quick Stock Adjustment Tool</span>
+                    <div id="stockActionPad" class="flex flex-wrap gap-3"></div>
+                </div>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-black text-white text-xs font-bold uppercase tracking-wider">
+                            <th class="p-4">Menu Item</th>
+                            <th class="p-4">Category</th>
+                            <th class="p-4">Set Price</th>
+                            <th class="p-4 text-center">In-Stock Count (Live)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody" class="text-sm divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SALES LEDGER TAB -->
+        <div id="ledgerTab" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex justify-between items-center">
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wider font-bold">Total Sales Vault</p>
+                        <h4 id="summaryGrossSales" class="text-3xl font-black text-gray-900 mt-1">$0.00</h4>
+                    </div>
+                    <div class="text-3xl">📈</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex justify-between items-center">
+                    <div>
+                        <p class="text-xs text-gray-400 uppercase tracking-wider font-bold">Transactions Recorded</p>
+                        <h4 id="summaryOrderCount" class="text-3xl font-black text-gray-900 mt-1">0</h4>
+                    </div>
+                    <div class="text-3xl">🧾</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 max-w-4xl mx-auto overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-black text-white text-xs font-bold uppercase tracking-wider">
+                            <th class="p-4">Time</th>
+                            <th class="p-4">Transaction ID</th>
+                            <th class="p-4">Customer Details</th>
+                            <th class="p-4">Items Summary</th>
+                            <th class="p-4 text-right">Settled Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerTableBody" class="text-sm divide-y divide-gray-100 font-medium text-gray-700"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Audio Alerts Assets -->
+    <audio id="popSound" src="https://assets.mixkit.co/active_storage/sfx/2572/2572-84.wav" preload="auto"></audio>
+    <audio id="removeSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+    <audio id="cashRegisterSound" src="https://assets.mixkit.co/active_storage/sfx/2017/2017-84.wav" preload="auto"></audio>
+
+    <!-- Logic Core Engine Integration (Firebase Core Implementation) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBt2WUU2BOACMwgv1riQLp4ACstU2jFvgY",
+            authDomain: "redcat-brew.firebaseapp.com",
+            projectId: "redcat-brew",
+            storageBucket: "redcat-brew.firebasestorage.app",
+            messagingSenderId: "988805764604",
+            appId: "1:988805764604:web:13c3cd33c941a420488e79"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let cloudState = {
+            inventory: {
+                "DRK01": { name: "Redcat House Iced Coffee", price: 3.50, qty: 25, category: "cold", isDrink: true, imgUrl: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&h=300&q=80" },
+                "DRK02": { name: "Vanilla Cloud Latte", price: 4.25, qty: 15, category: "hot", isDrink: true, imgUrl: "https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=400&h=300&q=80" },
+                "DRK03": { name: "Crimson Energy Infusion", price: 3.75, qty: 30, category: "cold", isDrink: true, imgUrl: "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&h=300&q=80" },
+                "DRK04": { name: "Chai Tea Bliss", price: 4.00, qty: 12, category: "hot", isDrink: true, imgUrl: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&h=300&q=80" },
+                "DRK05": { name: "Gourmet Fudge Brownie", price: 2.50, qty: 10, category: "bakery", isDrink: false, imgUrl: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=400&h=300&q=80" }
+            },
+            customers: {},
+            mobileOrders: [],
+            ledger: []
+        };
+
+        let localRegisterCart = {};
+        let lastTapTime = 0;
+
+        onSnapshot(doc(db, "pos_system", "master_state"), (docSnap) => {
+            if (docSnap.exists()) {
+                cloudState = docSnap.data();
+                if (!cloudState.inventory) cloudState.inventory = {};
+                if (!cloudState.customers) cloudState.customers = {};
+                if (!cloudState.mobileOrders) cloudState.mobileOrders = [];
+                if (!cloudState.ledger) cloudState.ledger = [];
+            } else {
+                setDoc(doc(db, "pos_system", "master_state"), cloudState);
+            }
+            renderUIElements();
+        });
+
+        window.switchTab = function(targetTabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(targetTabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-b-2', 'border-red-600', 'text-red-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            const activeBtn = document.getElementById(`btn-${targetTabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-gray-500');
+                activeBtn.classList.add('border-b-2', 'border-red-600', 'text-red-600');
+            }
+        };
+
+        function renderUIElements() {
+            renderRegisterMenuGrid();
+            renderRegisterCartTicket();
+            renderMobileOrdersQueue();
+            renderStaffTable();
+            renderInventoryTable();
+            renderQuickStockPanel();
+            renderLedgerTable();
+        }
+
+        function renderRegisterMenuGrid() {
+            const container = document.getElementById('registerMenuGrid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            Object.entries(cloudState.inventory).forEach(([id, item]) => {
+                const isOut = item.qty <= 0;
+                const button = document.createElement('button');
+                button.disabled = isOut;
+                button.className = `group rounded-2xl border text-left flex flex-col overflow-hidden bg-white transition shadow-sm border-gray-200 ${isOut ? 'opacity-40 cursor-not-allowed bg-gray-100' : 'hover:border-red-500 active:scale-98'}`;
+                button.onclick = () => window.addToRegisterCart(id);
+
+                button.innerHTML = `
+                    <div class="w-full h-36 overflow-hidden relative bg-gray-100 border-b border-gray-100">
+                        <img src="${item.imgUrl}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <span class="absolute top-2 left-2 bg-black/70 text-white font-mono font-black text-xxs px-2 py-0.5 rounded-md uppercase tracking-wider">${id}</span>
+                        <div class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 flex items-center justify-center shadow-sm">
+                            <i class="fa-solid ${item.category==='cold'?'fa-snowflake text-blue-500':item.category==='hot'?'fa-fire text-red-500':'fa-cookie-bite text-amber-600'} text-xs"></i>
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between space-y-2 w-full bg-white">
+                        <h4 class="font-black text-gray-900 text-sm leading-tight tracking-tight">${item.name}</h4>
+                        <div class="flex justify-between items-center pt-1">
+                            <span class="font-black text-base text-red-700">$${item.price.toFixed(2)}</span>
+                            <span class="text-xs px-2 py-1 rounded-lg font-extrabold ${item.qty <= 5 ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'}">${isOut ? 'SOLD OUT' : `${item.qty} left`}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(button);
+            });
+        }
+
+        window.addToRegisterCart = function(itemId) {
+            const now = Date.now();
+            if (now - lastTapTime < 700) return;
+            lastTapTime = now;
+
+            const item = cloudState.inventory[itemId];
+            if (!item || item.qty <= 0) return;
+
+            const currentInCart = localRegisterCart[itemId] || 0;
+            if (currentInCart < item.qty) {
+                localRegisterCart[itemId] = currentInCart + 1;
+                
+                try { document.getElementById('popSound').play(); } catch(e){}
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(`${item.name} added.`));
+                }
+                renderRegisterCartTicket();
+            } else {
+                alert(`Cannot add more. Only ${item.qty} units available in stock room!`);
+            }
+        };
+
+        window.changeCartQty = function(itemId, change) {
+            const currentInCart = localRegisterCart[itemId] || 0;
+            const newQty = currentInCart + change;
+            const item = cloudState.inventory[itemId];
+
+            if (newQty <= 0) {
+                delete localRegisterCart[itemId];
+                try { document.getElementById('removeSound').play(); } catch(e){}
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(`Removed ${item ? item.name : 'item'}.`));
+                }
+            } else {
+                if (!item) return;
+                if (newQty <= item.qty) {
+                    localRegisterCart[itemId] = newQty;
+                } else {
+                    alert(`Maximum stock allocation reached.`);
+                }
+            }
+            renderRegisterCartTicket();
+        };
+
+        window.clearActiveCart = function() {
+            localRegisterCart = {};
+            renderRegisterCartTicket();
+        };
+
+        function renderRegisterCartTicket() {
+            const container = document.getElementById('ticketItemsList');
+            const subtotalEl = document.getElementById('txtSubtotal');
+            const totalEl = document.getElementById('txtTotal');
+            const mathAssistant = document.getElementById('dollarUpAssistant');
+            const strip = document.getElementById('visualBillStrip');
+            
+            if (!container) return;
+
+            let subtotal = 0;
+            const cartEntries = Object.entries(localRegisterCart);
+
+            if (cartEntries.length === 0) {
+                container.innerHTML = `<p class="text-gray-400 text-center py-12 text-sm">Register cart empty.<br>Select drinks from the product menu grid.</p>`;
+                subtotalEl.innerText = "$0.00";
+                totalEl.innerText = "$0.00";
+                if(mathAssistant) mathAssistant.classList.add('hidden');
+                return;
+            }
+
+            container.innerHTML = '';
+            cartEntries.forEach(([id, qty]) => {
+                const item = cloudState.inventory[id];
+                if (!item) return;
+                const cost = item.price * qty;
+                subtotal += cost;
+
+                const row = document.createElement('div');
+                row.className = "flex justify-between items-center py-2.5 pt-3";
+                row.innerHTML = `
+                    <div class="flex-1 pr-2">
+                        <h5 class="font-bold text-gray-900 text-xs leading-tight">${item.name}</h5>
+                        <p class="text-xxs font-extrabold text-red-600 mt-0.5">$${item.price.toFixed(2)} each</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="flex items-center bg-gray-100 rounded-lg p-1 border border-gray-200">
+                            <button onclick="window.changeCartQty('${id}', -1)" class="w-5 h-5 bg-white text-gray-900 rounded font-black text-xxs hover:bg-gray-50 border shadow-xs">-</button>
+                            <span class="w-6 text-center font-black text-xs text-gray-800">${qty}</span>
+                            <button onclick="window.changeCartQty('${id}', 1)" class="w-5 h-5 bg-white text-gray-900 rounded font-black text-xxs hover:bg-gray-50 border shadow-xs">+</button>
+                        </div>
+                        <span class="w-14 text-right font-black text-xs text-gray-900">$${cost.toFixed(2)}</span>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            subtotalEl.innerText = `$${subtotal.toFixed(2)}`;
+            totalEl.innerText = `$${subtotal.toFixed(2)}`;
+
+            if (mathAssistant && strip) {
+                mathAssistant.classList.remove('hidden');
+                let dollarUpValue = Math.ceil(subtotal);
+                document.getElementById('dollarUpTargetCount').innerText = `$${dollarUpValue}`;
+
+                strip.innerHTML = '';
+                for (let i = 0; i < dollarUpValue; i++) {
+                    const bill = document.createElement('span');
+                    bill.className = "bg-green-700 text-white text-[10px] font-black px-1.5 py-0.5 border border-green-900 rounded shadow-sm flex items-center space-x-0.5 animate-bounce";
+                    bill.style.animationDelay = `${i * 80}ms`;
+                    bill.innerHTML = `<i class="fa-solid fa-money-bill text-[9px]"></i><span>$1</span>`;
+                    strip.appendChild(bill);
+                }
+            }
+        }
+
+        window.processRegisterSale = async function(paymentMethod) {
+            const cartEntries = Object.entries(localRegisterCart);
+            if (cartEntries.length === 0) return alert("Cart is empty.");
+
+            let totalCost = 0;
+            const itemsSoldList = [];
+            let chosenRoom = null;
+
+            cartEntries.forEach(([id, qty]) => {
+                const item = cloudState.inventory[id];
+                totalCost += item.price * qty;
+                for (let i = 0; i < qty; i++) {
+                    itemsSoldList.push({ itemKey: id, name: item.name, price: item.price });
+                }
+            });
+
+            if (paymentMethod === 'Prepaid Wallet') {
+                chosenRoom = prompt("Scan/Type Teacher Room Number Wallet Account:").trim();
+                if (!chosenRoom) return;
+
+                const matchedKey = Object.keys(cloudState.customers).find(k => k.toLowerCase() === chosenRoom.toLowerCase());
+                if (!matchedKey || !cloudState.customers[matchedKey]) {
+                    return alert("Account error. Room profile not found in system index.");
+                }
+
+                chosenRoom = matchedKey;
+                const profile = cloudState.customers[chosenRoom];
+                if (profile.balance < totalCost) {
+                    return alert(`Insufficient credit limit. Balance: $${profile.balance.toFixed(2)} | Required: $${totalCost.toFixed(2)}`);
+                }
+
+                cloudState.customers[chosenRoom].balance -= totalCost;
+                
+                const hasDrink = itemsSoldList.some(i => cloudState.inventory[i.itemKey].isDrink);
+                if (hasDrink) {
+                    cloudState.customers[chosenRoom].stamps = (cloudState.customers[chosenRoom].stamps || 0) + 1;
+                    if(cloudState.customers[chosenRoom].stamps >= 5) {
+                        cloudState.customers[chosenRoom].stamps = cloudState.customers[chosenRoom].stamps % 5;
+                        if ('speechSynthesis' in window) {
+                            window.speechSynthesis.speak(new SpeechSynthesisUtterance("Loyalty Free Reward Limit reached!"));
+                        }
+                    }
+                }
+            }
+
+            cartEntries.forEach(([id, qty]) => {
+                cloudState.inventory[id].qty = Math.max(0, cloudState.inventory[id].qty - qty);
+            });
+
+            const salesRecord = {
+                id: 'TX' + Math.floor(1000 + Math.random() * 9000),
+                timestamp: new Date().toISOString(),
+                items: itemsSoldList,
+                total: totalCost,
+                tip: 0,
+                method: paymentMethod,
+                customer: chosenRoom ? { phone: chosenRoom, name: cloudState.customers[chosenRoom].name } : { phone: "Walk-in", name: "Guest" }
+            };
+
+            if (!cloudState.ledger) cloudState.ledger = [];
+            cloudState.ledger.push(salesRecord);
+
+            try {
+                await setDoc(doc(db, "pos_system", "master_state"), cloudState);
+                try { document.getElementById('cashRegisterSound').play(); } catch(e){}
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance("Sale complete. Thank you!"));
+                }
+                localRegisterCart = {};
+                renderRegisterCartTicket();
+            } catch (err) {
+                alert("Database transmission timeout. Remounting connection network.");
+            }
+        };
+
+        function renderMobileOrdersQueue() {
+            const container = document.getElementById('mobileOrdersContainer');
+            const badge = document.getElementById('mobileOrderBadge');
+            if (!container) return;
+
+            const pendingOrders = cloudState.mobileOrders ? cloudState.mobileOrders.filter(o => o.status === "Pending") : [];
+            
+            if (pendingOrders.length > 0) {
+                badge.innerText = pendingOrders.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (!cloudState.mobileOrders || cloudState.mobileOrders.length === 0) {
+                container.innerHTML = `<div class="bg-white p-12 text-center rounded-2xl border text-gray-400 font-medium text-sm">No mobile order streams received today.</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            [...cloudState.mobileOrders].reverse().forEach((order) => {
+                const card = document.createElement('div');
+                const isPending = order.status === "Pending";
+                card.className = `p-5 rounded-2xl border transition shadow-sm bg-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${isPending ? 'border-l-8 border-l-red-600 bg-red-50/20' : 'opacity-60 border-gray-200'}`;
+
+                const itemsSummaryString = Object.values(order.items.reduce((acc, itm) => {
+                    acc[itm.name] = acc[itm.name] ? { ...acc[itm.name], q: acc[itm.name].q + 1 } : { n: itm.name, q: 1 };
+                    return acc;
+                }, {})).map(entry => `<span class="bg-gray-100 text-gray-800 text-xs font-black px-2 py-1 rounded-md border border-gray-200">${entry.q}x ${entry.n}</span>`).join(' ');
+
+                card.innerHTML = `
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xs font-black text-gray-500 uppercase">${order.id}</span>
+                            <span class="text-sm font-black text-gray-900">Room ${order.room} — ${order.teacherName}</span>
+                            <span class="text-xxs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full ${isPending?'bg-amber-100 text-amber-800 animate-pulse':'bg-green-100 text-green-800'}">${order.status}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1 pt-1">${itemsSummaryString}</div>
+                        <p class="text-xxs text-gray-400 font-medium">Transmitted at ${new Date(order.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} | Settle Mode: ${order.method}</p>
+                    </div>
+                    <div class="flex items-center space-x-4 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0 border-gray-100">
+                        <span class="text-xl font-black text-gray-900">$${order.total.toFixed(2)}</span>
+                        ${isPending ? `
+                            <button onclick="window.fulfillMobileOrder('${order.id}')" class="bg-green-600 hover:bg-green-500 active:scale-95 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-md transition whitespace-nowrap">
+                                Dispatch Runner 👍
+                            </button>
+                        ` : `
+                            <span class="text-xs font-bold text-gray-400 italic">Dispatched</span>
+                        `}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.fulfillMobileOrder = async function(orderId) {
+            const idx = cloudState.mobileOrders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+
+            cloudState.mobileOrders[idx].status = "Fulfilled";
+            try {
+                await setDoc(doc(db, "pos_system", "master_state"), cloudState);
+            } catch (err) {
+                alert("Cloud sync failed.");
+            }
+        };
+
+        window.saveStaffAccount = async function() {
+            const roomEl = document.getElementById('staffRoomInput');
+            const nameEl = document.getElementById('staffNameInput');
+            const loadEl = document.getElementById('staffLoadInput');
+
+            const roomVal = roomEl.value.trim();
+            const nameVal = nameEl.value.trim();
+            const loadAmt = parseFloat(loadEl.value) || 0;
+
+            if (!roomVal) return alert("Room number is required.");
+            if (!cloudState.customers) cloudState.customers = {};
+
+            const matchedKey = Object.keys(cloudState.customers).find(k => k.toLowerCase() === roomVal.toLowerCase()) || roomVal;
+
+            if (cloudState.customers[matchedKey]) {
+                cloudState.customers[matchedKey].balance += loadAmt;
+                if (nameVal) cloudState.customers[matchedKey].name = nameVal;
+            } else {
+                if (!nameVal) return alert("New accounts require full teacher name.");
+                cloudState.customers[matchedKey] = {
+                    name: nameVal,
+                    balance: loadAmt,
+                    stamps: 0
+                };
+            }
+
+            try {
+                await setDoc(doc(db, "pos_system", "master_state"), cloudState);
+                roomEl.value = '';
+                nameEl.value = '';
+                loadEl.value = '';
+                alert("Staff account successfully committed to cloud core data mapping.");
+            } catch (err) {
+                alert("Cloud upload interrupted.");
+            }
+        };
+
+        function renderStaffTable() {
+            const tbody = document.getElementById('staffTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const entries = Object.entries(cloudState.customers || {});
+            if (entries.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-400 font-normal">No registered teachers in system.</td></tr>`;
+                return;
+            }
+
+            entries.forEach(([room, data]) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50/80 transition";
+                tr.innerHTML = `
+                    <td class="p-4 font-black text-gray-900">Room ${room}</td>
+                    <td class="p-4 text-gray-700">${data.name}</td>
+                    <td class="p-4 font-extrabold text-red-700">$${data.balance.toFixed(2)}</td>
+                    <td class="p-4">
+                        <span class="bg-amber-100 text-amber-900 font-mono font-black text-xs px-2.5 py-1 rounded-full border border-amber-200">⭐ ${data.stamps || 0} / 5 Stamps</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventoryTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            Object.entries(cloudState.inventory).forEach(([id, item]) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50/80 transition";
+                tr.innerHTML = `
+                    <td class="p-4 flex items-center space-x-3">
+                        <span class="font-mono bg-gray-100 text-gray-800 text-xs px-2 py-0.5 rounded font-bold">${id}</span>
+                        <span class="font-black text-gray-900">${item.name}</span>
+                    </td>
+                    <td class="p-4 uppercase tracking-wider text-xs font-bold text-gray-500">${item.category}</td>
+                    <td class="p-4 font-bold text-gray-900">$${item.price.toFixed(2)}</td>
+                    <td class="p-4 text-center">
+                        <span class="inline-block min-w-12 text-center font-black rounded-lg py-1 px-3 text-sm ${item.qty <= 5 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-800'}">${item.qty} units</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderQuickStockPanel() {
+            const panel = document.getElementById('stockActionPad');
+            if (!panel) return;
+            panel.innerHTML = '';
+
+            Object.entries(cloudState.inventory).forEach(([id, item]) => {
+                const block = document.createElement('div');
+                block.className = "flex items-center space-x-1 bg-white p-1.5 border border-gray-200 rounded-xl shadow-xs text-xs";
+                block.innerHTML = `
+                    <span class="font-bold text-gray-700 max-w-[100px] truncate mr-1">${item.name}</span>
+                    <button onclick="window.bumpStock('${id}', -5)" class="bg-red-600 hover:bg-red-700 text-white font-extrabold px-1.5 py-0.5 rounded shadow-xxs active:scale-90">-5</button>
+                    <button onclick="window.bumpStock('${id}', 5)" class="bg-green-600 hover:bg-green-700 text-white font-extrabold px-1.5 py-0.5 rounded shadow-xxs active:scale-90">+5</button>
+                `;
+                panel.appendChild(block);
+            });
+        }
+
+        window.bumpStock = async function(id, delta) {
+            if (!cloudState.inventory[id]) return;
+            cloudState.inventory[id].qty = Math.max(0, cloudState.inventory[id].qty + delta);
+            await setDoc(doc(db, "pos_system", "master_state"), cloudState);
+        };
+
+        function renderLedgerTable() {
+            const tbody = document.getElementById('ledgerTableBody');
+            const grossEl = document.getElementById('summaryGrossSales');
+            const countEl = document.getElementById('summaryOrderCount');
+            if (!tbody) return;
+
+            if (!cloudState.ledger || cloudState.ledger.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 font-normal">No sales ledger reports recorded yet.</td></tr>`;
+                if(grossEl) grossEl.innerText = "$0.00";
+                if(countEl) countEl.innerText = "0";
+                return;
+            }
+
+            tbody.innerHTML = '';
+            let combinedGross = 0;
+
+            [...cloudState.ledger].reverse().forEach((tx) => {
+                combinedGross += tx.total;
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50/80 transition";
+                
+                const timeString = new Date(tx.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const itemsListString = tx.items.map(i => i.name).join(', ');
+
+                tr.innerHTML = `
+                    <td class="p-4 text-gray-400 font-medium">${timeString}</td>
+                    <td class="p-4 font-mono font-bold text-gray-600 text-xs">${tx.id}</td>
+                    <td class="p-4">
+                        <div class="text-xs font-black text-gray-900">${tx.customer.name}</div>
+                        <div class="text-xxs font-bold text-gray-400 uppercase tracking-tighter">${tx.method}</div>
+                    </td>
+                    <td class="p-4 text-xs text-gray-600 max-w-xs truncate" title="${itemsListString}">${itemsListString}</td>
+                    <td class="p-4 text-right font-black text-gray-900">$${tx.total.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if(grossEl) grossEl.innerText = `$${combinedGross.toFixed(2)}`;
+            if(countEl) countEl.innerText = cloudState.ledger.length;
+        }
+    </script>
+</body>
+</html>
+
+```
